@@ -7,6 +7,11 @@
       "default": true,
       "type": "boolean"
     },
+    "ai_assistant_enabled": {
+      "default": true,
+      "description": "Handbook assistant: per-account AI chat that explains the classification using the CRS Implementation Handbook",
+      "type": "boolean"
+    },
     "alt_hv_rules_for_lv": {
       "default": false,
       "type": "boolean"
