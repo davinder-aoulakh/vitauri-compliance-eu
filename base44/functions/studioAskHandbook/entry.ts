@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
-import { evaluate, inputHash, loadStudioInput, isSystemProposal } from '../../shared/crs/index.js';
+import { evaluate, inputHash, loadStudioInput } from '../../shared/crs/index.js';
 import { buildAssistantContext, citedHandbookRefs, selectPassages, buildAssistantPrompt, sanitiseReply, ASSISTANT_RESPONSE_SCHEMA, MAX_QUESTION_CHARS } from '../../shared/crs/assistant.js';
 import { refsIn, passagesForRefs, searchHandbook } from '../../shared/crs/handbookSearch.js';
 
