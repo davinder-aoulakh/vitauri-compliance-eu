@@ -3,6 +3,9 @@
 // excerpts of the OECD CRS Implementation Handbook. It may propose answers to OPEN studio questions; the person accepts
 // them on screen. It never changes data or decisions.
 
+import { PARAGRAPH_PAGES, FIGURE_PAGES, TABLE_PAGES, FAQ_PAGES } from "./handbookIndex.js";
+import { deglyph, handbookViewerLink, printedPage } from "./references.js";
+
 const ACCOUNT_FIELDS = [
   "account_number", "account_type", "account_holder_type", "account_holder_name", "first_name", "last_name", "account_holder_entity_type",
   "account_creation_date", "is_pre_existing", "status", "non_reportable_exception_type", "potential_exception_type", "country_of_residence",
@@ -136,5 +139,46 @@ export function sanitiseReply(reply, { passages = [], gaps = [] } = {}) {
     proposed.push({ gap_key: g.key, question: g.question, value: String(opt.value), label: opt.label || String(opt.value), rationale: String(p.rationale || "").slice(0, 1000), confidence: Number.isFinite(confidence) ? Math.max(0, Math.min(1, confidence)) : null, accepted: false });
   }
   const data_points = [...new Set((reply?.data_points || []).map((d) => String(d).slice(0, 80)))].slice(0, 20);
-  return { answer: answer || "I couldn't produce an answer. Please rephrase the question.", citations, data_points, proposed_answers: proposed };
+  return { answer: readableAnswer(answer, citations) || "I couldn't produce an answer. Please rephrase the question.", citations, data_points, proposed_answers: proposed };
+}
+
+/** "¶189" → "Handbook paragraph 189"; also ranges, FAQs, figures and tables. */
+export function citationLabel(ref) {
+  let m;
+  const r = String(ref || "").trim();
+  if ((m = r.match(/^¶\s*(\d+)\s*[–-]\s*(\d+)$/))) return `Handbook paragraphs ${m[1]}–${m[2]}`;
+  if ((m = r.match(/^¶\s*(\d+)$/))) return `Handbook paragraph ${m[1]}`;
+  if ((m = r.match(/^FAQ\s+(.+)$/i))) return `Handbook FAQ ${m[1]}`;
+  if ((m = r.match(/^(Figure|Table)\s+(\d+)$/i))) return `Handbook ${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()} ${m[2]}`;
+  return deglyph(r);
+}
+
+/** PDF page of a citation ref, from the saved citations or the Handbook index. */
+function pageOf(ref, pages) {
+  if (pages.has(ref)) return pages.get(ref);
+  let m;
+  if ((m = ref.match(/^¶\s*(\d+)/))) return PARAGRAPH_PAGES[Number(m[1])] || null;
+  if ((m = ref.match(/^FAQ\s+(.+)$/i))) return FAQ_PAGES[m[1]] || null;
+  if ((m = ref.match(/^Figure\s+(\d+)$/i))) return FIGURE_PAGES[Number(m[1])] || null;
+  if ((m = ref.match(/^Table\s+(\d+)$/i))) return TABLE_PAGES[Number(m[1])] || null;
+  return null;
+}
+
+/**
+ * Turn the model's inline tags ([¶189], [¶196–197], [FAQ II-8], [Figure 8], [Table 3]) into readable Markdown links
+ * "(Handbook paragraph 189, page 187)" that open the Handbook viewer, and replace any other ¶ with words.
+ * Safe to run more than once, and on answers saved before this existed.
+ */
+export function readableAnswer(answer, citations = []) {
+  if (!answer) return answer;
+  const pages = new Map((citations || []).map((c) => [c.ref, c.page]));
+  const TAG = /\[(¶\s*\d+(?:\s*[–-]\s*\d+)?|FAQ\s+[IVX]+[A-E]?-\d+|Figure\s+\d+|Table\s+\d+)\](?!\()/gi;
+  const out = String(answer).replace(TAG, (_, ref) => {
+    const r = ref.replace(/^¶\s+/, "¶");
+    const page = pageOf(r, pages);
+    const label = page ? `${citationLabel(r)}, page ${printedPage(page)}` : citationLabel(r);
+    const link = page ? handbookViewerLink(page) : null;
+    return link ? `[(${label})](${link})` : `(${label})`;
+  });
+  return deglyph(out);
 }
