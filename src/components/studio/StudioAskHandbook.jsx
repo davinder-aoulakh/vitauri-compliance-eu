@@ -63,7 +63,7 @@ export default function StudioAskHandbook({ account, live, answers, hasChange, c
     }
   };
 
-  const useProposal = async (msg, p) => {
+  const applyProposal = async (msg, p) => {
     onUseProposal?.(p);
     qc.setQueryData(key, (list = []) => list.map((m) => (m.id === msg.id ? { ...m, proposed_answers: (m.proposed_answers || []).map((x) => (x.gap_key === p.gap_key ? { ...x, accepted: true } : x)) } : m)));
     try { await base44.functions.invoke("studioAskHandbook", { action: "mark_accepted", messageId: msg.id, gapKey: p.gap_key }); } catch (e) { console.error(e); }
@@ -126,7 +126,7 @@ export default function StudioAskHandbook({ account, live, answers, hasChange, c
                               {p.rationale && <p className="text-slate-600">{p.rationale}</p>}
                               {p.accepted ? <Badge variant="outline" className="text-[10px] border-violet-300 text-violet-800">Used{p.accepted_by ? ` by ${p.accepted_by}` : ""}</Badge>
                                 : stillOpen && canUseProposals ? (
-                                  <Button size="sm" className="h-7 text-xs bg-violet-700 hover:bg-violet-800" onClick={() => useProposal(m, p)}>Use this</Button>
+                                  <Button size="sm" className="h-7 text-xs bg-violet-700 hover:bg-violet-800" onClick={() => applyProposal(m, p)}>Use this</Button>
                                 ) : <span className="text-[11px] text-slate-500">{stillOpen ? "Only a tenant user can apply it." : "This question is no longer open."}</span>}
                             </div>
                           );
