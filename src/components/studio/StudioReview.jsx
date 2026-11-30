@@ -17,6 +17,7 @@ import { OUTCOME_LABELS, MANUAL_LABELS } from "./useStudioData";
 import DecisionTimeline from "./DecisionTimeline";
 import References from "./References";
 import StudioPeople from "./StudioPeople";
+import StudioAskHandbook from "./StudioAskHandbook";
 import { deglyph } from "../../../base44/shared/crs/references.js";
 
 const SOURCE = {
@@ -131,6 +132,13 @@ export default function StudioReview({ row, settings, reportableList, pack, user
     setAnswers((a) => ({ ...a, [key]: value }));
     setSuggestions((list) => list.map((s) => (s.gap_key === key ? { ...s, accepted: fromAi && String(s.answer) === String(value) } : s)));
     setDirty(true);
+  };
+  // A proposal from the Handbook assistant: recorded as an AI suggestion (same audit trail) and applied as the answer.
+  const useAssistantProposal = (p) => {
+    const suggestion = { gap_key: p.gap_key, answer: p.value, answer_label: p.label, confidence: p.confidence ?? null, rationale: `Handbook assistant: ${p.rationale || ""}`.trim(),
+      fields_used: [], suggested_at: new Date().toISOString(), accepted: false };
+    setSuggestions((list) => [...list.filter((s) => s.gap_key !== p.gap_key), suggestion]);
+    answer(p.gap_key, p.value, true);
   };
   const clearAnswer = (key) => {
     setAnswers((a) => { const next = { ...a }; delete next[key]; return next; });
@@ -349,6 +357,11 @@ export default function StudioReview({ row, settings, reportableList, pack, user
         )}
 
         <StudioPeople row={{ ...row, result: live }} />
+
+        {settings?.ai_assistant_enabled !== false && (
+          <StudioAskHandbook account={account} live={live} answers={answers} hasChange={hasChange}
+            canUseProposals={!readOnly} onUseProposal={useAssistantProposal} />
+        )}
 
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
