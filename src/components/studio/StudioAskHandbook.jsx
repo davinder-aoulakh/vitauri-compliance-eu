@@ -29,7 +29,7 @@ function starters({ account, outcome, entity, gaps, hasChange }) {
  * decision path and excerpts of the CRS Implementation Handbook. Every Q&A is saved on the account.
  * Proposed answers for open questions are applied only when the person clicks "Use this".
  */
-export default function StudioAskHandbook({ account, live, answers, hasChange, canUseProposals, onUseProposal }) {
+export default function StudioAskHandbook({ account, live, answers, hasChange, canAct, onUseProposal }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(true);
   const [question, setQuestion] = useState("");
@@ -125,9 +125,9 @@ export default function StudioAskHandbook({ account, live, answers, hasChange, c
                               </div>
                               {p.rationale && <p className="text-slate-600">{p.rationale}</p>}
                               {p.accepted ? <Badge variant="outline" className="text-[10px] border-violet-300 text-violet-800">Used{p.accepted_by ? ` by ${p.accepted_by}` : ""}</Badge>
-                                : stillOpen && canUseProposals ? (
+                                : stillOpen && canAct ? (
                                   <Button size="sm" className="h-7 text-xs bg-violet-700 hover:bg-violet-800" onClick={() => applyProposal(m, p)}>Use this</Button>
-                                ) : <span className="text-[11px] text-slate-500">{stillOpen ? "Only a tenant user can apply it." : "This question is no longer open."}</span>}
+                                ) : <span className="text-[11px] text-slate-500">{stillOpen ? "Read-only: only a tenant user can apply it." : "This question is no longer open."}</span>}
                             </div>
                           );
                         })}
@@ -147,7 +147,9 @@ export default function StudioAskHandbook({ account, live, answers, hasChange, c
             </div>
           )}
 
-          {!asking && (
+          {!canAct && <p className="text-[11px] text-slate-500">Read-only: only users of this organisation can ask questions.</p>}
+
+          {canAct && !asking && (
             <div className="flex flex-wrap gap-1.5">
               {chips.map((c) => (
                 <button key={c} type="button" onClick={() => ask(c)} className="text-[11px] rounded-full border border-teal-300 bg-white px-2.5 py-1 text-teal-900 hover:bg-teal-50">{c}</button>
@@ -155,14 +157,14 @@ export default function StudioAskHandbook({ account, live, answers, hasChange, c
             </div>
           )}
 
-          <div className="flex gap-2 items-end">
+          {canAct && <div className="flex gap-2 items-end">
             <Textarea value={question} onChange={(e) => setQuestion(e.target.value)} rows={2} maxLength={2000} disabled={asking}
               placeholder="Ask why this account is classified this way, what a Handbook paragraph means for it, or what is missing…"
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(question); } }} className="text-sm bg-white" />
             <Button onClick={() => ask(question)} disabled={asking || !question.trim()} className="bg-teal-700 hover:bg-teal-800">
               {asking ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             </Button>
-          </div>
+          </div>}
         </div>
       )}
     </div>
