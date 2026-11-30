@@ -18,6 +18,9 @@ const MD_COMPONENTS = {
 const OUTCOME_WORD = { reportable: "reportable", non_reportable: "non-reportable", undocumented: "undocumented", excluded: "excluded", pending: "still open" };
 const STATUS_WORD = { passive_nfe: "a Passive NFE", active_nfe: "an Active NFE", fi: "a financial institution" };
 
+// Readable references in plain text (no Markdown links): "[¶189]" → "(Handbook paragraph 189, page 187)".
+const plainText = (text) => deglyph(readableAnswer(String(text || "")).replace(/\[([^\]]+)\]\([^)]*\)/g, "$1"));
+
 const errorText = (err) => err?.response?.data?.error || err?.data?.error || err?.message || String(err);
 
 /** Starter questions that fit this account's result. */
@@ -129,7 +132,7 @@ export default function StudioAskHandbook({ account, live, answers, hasChange, c
                                 <span className="font-semibold text-violet-900">→ {p.label}</span>
                                 {p.confidence != null && <span className="text-slate-500">{Math.round(p.confidence * 100)}% confident</span>}
                               </div>
-                              {p.rationale && <p className="text-slate-600">{deglyph(p.rationale)}</p>}
+                              {p.rationale && <p className="text-slate-600">{plainText(p.rationale)}</p>}
                               {p.accepted ? <Badge variant="outline" className="text-[10px] border-violet-300 text-violet-800">Used{p.accepted_by ? ` by ${p.accepted_by}` : ""}</Badge>
                                 : stillOpen && canAct ? (
                                   <Button size="sm" className="h-7 text-xs bg-violet-700 hover:bg-violet-800" onClick={() => applyProposal(m, p)}>Use this</Button>
