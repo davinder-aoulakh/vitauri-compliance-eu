@@ -1,0 +1,139 @@
+{
+  "name": "StudioChatMessage",
+  "type": "object",
+  "description": "Classification Studio: one question and answer from the Handbook assistant about an account. Written only by the studioAskHandbook backend function; kept as an audit trail.",
+  "properties": {
+    "tenant_id": {
+      "type": "string"
+    },
+    "account_id": {
+      "type": "string"
+    },
+    "asked_by": {
+      "type": "string",
+      "description": "Email of the person who asked"
+    },
+    "asked_by_name": {
+      "type": "string"
+    },
+    "question": {
+      "type": "string"
+    },
+    "answer": {
+      "type": "string",
+      "description": "Markdown answer"
+    },
+    "citations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string"
+          },
+          "page": {
+            "type": "number",
+            "description": "PDF page of the Handbook"
+          }
+        }
+      }
+    },
+    "data_points": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "proposed_answers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "gap_key": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "number"
+          },
+          "accepted": {
+            "type": "boolean"
+          },
+          "accepted_by": {
+            "type": "string"
+          },
+          "accepted_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "outcome_at_time": {
+      "type": "string",
+      "description": "The studio outcome shown when the question was asked"
+    },
+    "input_hash": {
+      "type": "string"
+    },
+    "engine_version": {
+      "type": "string"
+    },
+    "rule_pack_version": {
+      "type": "string"
+    },
+    "excerpt_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Handbook excerpts given to the model"
+    }
+  },
+  "required": [
+    "tenant_id",
+    "account_id",
+    "question",
+    "answer"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "data.app_role": "super_admin"
+          }
+        },
+        {
+          "data.tenant_id": "{{user.data.tenant_id}}"
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "data.app_role": "super_admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "data.app_role": "super_admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "data.app_role": "super_admin"
+      }
+    }
+  }
+}
