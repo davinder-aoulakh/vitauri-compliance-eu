@@ -100,7 +100,7 @@ How to answer:
 - Base every statement on (1) the ACCOUNT FACTS AND STUDIO RESULT below and (2) the HANDBOOK EXCERPTS below. Do not rely on outside knowledge of the Handbook.
 - Explain the studio's reasoning step by step where useful: which data led to which answer, and why the Handbook leads to the result.
 - Cite the excerpts you use inline, exactly as labelled, e.g. [¶196] or [FAQ II-8]. Only cite excerpts that are listed below. List them in "citations".
-- If the excerpts do not cover the question, say so plainly and do not guess. Local law of the reporting jurisdition may add rules; say so when relevant.
+- If the excerpts do not cover the question, say so plainly and do not guess. Local law of the reporting jurisdiction may add rules; say so when relevant.
 - If the data looks incomplete, inconsistent or would change the result, point it out and say which field.
 - Never invent documents, self-certifications, dates, statements or residences that are not in the facts.
 - The studio's rules decide the classification. Do not claim the result is wrong; you may say which data, if corrected, would change it.
