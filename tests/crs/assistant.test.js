@@ -3,7 +3,7 @@ import { evaluate } from "../../base44/shared/crs/index.js";
 import { HANDBOOK_PASSAGES } from "../../base44/shared/crs/handbookText.js";
 import { PARAGRAPH_PAGES, FAQ_PAGES } from "../../base44/shared/crs/handbookIndex.js";
 import { refsIn, passagesForRefs, searchHandbook, getPassage } from "../../base44/shared/crs/handbookSearch.js";
-import { buildAssistantContext, citedHandbookRefs, selectPassages, buildAssistantPrompt, sanitiseReply } from "../../base44/shared/crs/assistant.js";
+import { buildAssistantContext, citedHandbookRefs, selectPassages, buildAssistantPrompt, sanitiseReply, readableAnswer, citationLabel } from "../../base44/shared/crs/assistant.js";
 
 const COUNTRIES = ["CW", "NL", "DE", "FR"].map((c) => ({ country_code: c, country_name: c, is_crs_country: true }));
 const CW = {
@@ -102,5 +102,31 @@ describe("Assistant helpers", () => {
     expect(r.proposed_answers[0]).toMatchObject({ gap_key: "ENT.STATUS", value: "passive_nfe", label: "Passive NFE", confidence: 1, accepted: false });
     const bad = sanitiseReply({ answer: "x", proposed_answers: [{ gap_key: "ENT.STATUS", value: "maybe", rationale: "" }] }, { passages, gaps });
     expect(bad.proposed_answers).toEqual([]);
+    expect(r.answer).not.toMatch(/¶/);
+    expect(r.answer).toMatch(/\[\(Handbook paragraph 215, page 95\)\]\(\/HandbookViewer\?page=97\)/);
+  });
+});
+
+describe("Readable citations (no ¶ on screen)", () => {
+  it("turns inline tags into Handbook links with the printed page", () => {
+    const out = readableAnswer("below the USD 250,000 threshold [¶189].", [{ ref: "¶189", page: 189 }]);
+    expect(out).toBe("below the USD 250,000 threshold [(Handbook paragraph 189, page 187)](/HandbookViewer?page=189).");
+  });
+
+  it("converts ranges, FAQs, figures and tables using the Handbook index, and stray ¶ in the text", () => {
+    const out = readableAnswer("See [¶196–197], [FAQ II-8], [Figure 8], [Table 3] and ¶215.");
+    expect(out).not.toMatch(/¶/);
+    expect(out).toMatch(/\[\(Handbook paragraphs 196–197, page 88\)\]\(\/HandbookViewer\?page=90\)/);
+    expect(out).toMatch(/\(Handbook FAQ II-8, page 151\)/);
+    expect(out).toMatch(/\(Handbook Figure 8, page 64\)/);
+    expect(out).toMatch(/\(Handbook Table 3, page 86\)/);
+    expect(out).toMatch(/and paragraph 215\./);
+  });
+
+  it("is safe to run twice and leaves unknown tags readable", () => {
+    const once = readableAnswer("x [¶189] y [¶999]");
+    expect(readableAnswer(once)).toBe(once);
+    expect(once).toMatch(/\(Handbook paragraph 999\)/);
+    expect(citationLabel("¶189")).toBe("Handbook paragraph 189");
   });
 });
