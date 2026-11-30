@@ -134,7 +134,7 @@ export default function StudioReview({ row, settings, reportableList, pack, user
     setDirty(true);
   };
   // A proposal from the Handbook assistant: recorded as an AI suggestion (same audit trail) and applied as the answer.
-  const useAssistantProposal = (p) => {
+  const applyAssistantProposal = (p) => {
     const suggestion = { gap_key: p.gap_key, answer: p.value, answer_label: p.label, confidence: p.confidence ?? null, rationale: `Handbook assistant: ${p.rationale || ""}`.trim(),
       fields_used: [], suggested_at: new Date().toISOString(), accepted: false };
     setSuggestions((list) => [...list.filter((s) => s.gap_key !== p.gap_key), suggestion]);
@@ -360,7 +360,7 @@ export default function StudioReview({ row, settings, reportableList, pack, user
 
         {settings?.ai_assistant_enabled !== false && (
           <StudioAskHandbook account={account} live={live} answers={answers} hasChange={hasChange}
-            canUseProposals={!readOnly} onUseProposal={useAssistantProposal} />
+            canAct={!readOnly} onUseProposal={applyAssistantProposal} />
         )}
 
         <div>
