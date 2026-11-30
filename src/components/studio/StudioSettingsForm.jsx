@@ -30,6 +30,7 @@ const SWITCHES = [
   { key: "new_accounts_of_existing_customers_as_preexisting", label: "Treat new accounts of existing customers as pre-existing", help: "Only where your jurisdiction allows it (Handbook ¶180, FAQ II-14)." },
   { key: "require_second_signoff", label: "Require a second sign-off before confirming", help: "A second admin or supervisor must approve each decision." },
   { key: "ai_suggestions_enabled", label: "AI suggestions for open questions", help: "Suggestions are shown only for questions the data can't answer. A person always confirms." },
+  { key: "ai_assistant_enabled", label: "Handbook assistant", help: "An AI chat on each account that explains the classification using the account data and the CRS Implementation Handbook. Questions and answers are kept on the account." },
 ];
 
 const NUMBERS = [
