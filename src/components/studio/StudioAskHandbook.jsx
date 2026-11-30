@@ -7,7 +7,13 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { BookOpen, ChevronDown, ChevronUp, Loader2, MessageSquareText, Send, Sparkles } from "lucide-react";
-import { handbookViewerLink, printedPage } from "../../../base44/shared/crs/references.js";
+import { deglyph, handbookViewerLink, printedPage } from "../../../base44/shared/crs/references.js";
+import { citationLabel, readableAnswer } from "../../../base44/shared/crs/assistant.js";
+
+// Handbook links in answers open in a new tab, so the studio keeps its place.
+const MD_COMPONENTS = {
+  a: ({ href, children }) => <a href={href} target="_blank" rel="noreferrer" className="text-teal-800 underline decoration-dotted hover:decoration-solid">{children}</a>,
+};
 
 const OUTCOME_WORD = { reportable: "reportable", non_reportable: "non-reportable", undocumented: "undocumented", excluded: "excluded", pending: "still open" };
 const STATUS_WORD = { passive_nfe: "a Passive NFE", active_nfe: "an Active NFE", fi: "a financial institution" };
@@ -98,7 +104,7 @@ export default function StudioAskHandbook({ account, live, answers, hasChange, c
                   <p className="text-[10px] text-slate-500 text-right">{m.asked_by_name || m.asked_by} · {m.created_date ? new Date(m.created_date).toLocaleString() : ""}{m.outcome_at_time ? ` · result then: ${OUTCOME_WORD[m.outcome_at_time] || m.outcome_at_time}` : ""}</p>
                   <div className="rounded-lg bg-white border px-3 py-2">
                     <div className="text-sm prose prose-sm prose-slate max-w-none break-words [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
-                      <ReactMarkdown>{m.answer || ""}</ReactMarkdown>
+                      <ReactMarkdown components={MD_COMPONENTS}>{readableAnswer(m.answer || "", m.citations)}</ReactMarkdown>
                     </div>
                     {(m.citations || []).length > 0 && (
                       <div className="flex flex-wrap items-center gap-1.5 mt-2 pt-2 border-t">
@@ -106,7 +112,7 @@ export default function StudioAskHandbook({ account, live, answers, hasChange, c
                         {m.citations.map((c) => (
                           <a key={c.ref} href={handbookViewerLink(c.page)} target="_blank" rel="noreferrer"
                             className="text-[11px] rounded border border-slate-300 px-1.5 py-0.5 text-teal-800 hover:bg-teal-50">
-                            {c.ref.replace("¶", "para. ")} · p. {printedPage(c.page)}
+                            {citationLabel(c.ref).replace(/^Handbook /, "")}, page {printedPage(c.page)}
                           </a>
                         ))}
                       </div>
@@ -123,7 +129,7 @@ export default function StudioAskHandbook({ account, live, answers, hasChange, c
                                 <span className="font-semibold text-violet-900">→ {p.label}</span>
                                 {p.confidence != null && <span className="text-slate-500">{Math.round(p.confidence * 100)}% confident</span>}
                               </div>
-                              {p.rationale && <p className="text-slate-600">{p.rationale}</p>}
+                              {p.rationale && <p className="text-slate-600">{deglyph(p.rationale)}</p>}
                               {p.accepted ? <Badge variant="outline" className="text-[10px] border-violet-300 text-violet-800">Used{p.accepted_by ? ` by ${p.accepted_by}` : ""}</Badge>
                                 : stillOpen && canAct ? (
                                   <Button size="sm" className="h-7 text-xs bg-violet-700 hover:bg-violet-800" onClick={() => applyProposal(m, p)}>Use this</Button>
