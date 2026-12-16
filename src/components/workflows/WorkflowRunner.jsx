@@ -26,7 +26,7 @@ import CountrySelect from "../shared/CountrySelect";
 import { getFieldValue as getFieldValueUtil } from "./workflowRunnerFieldUtils";
 import { evaluateSingleCondition as evalCondition, evaluateConditionalLogic as evalConditionalLogic } from "./workflowRunnerLogic";
 import { computePrefillAnswers, evaluateDateDifference, isDerivedAnswerStep, refreshDerivedPrefills } from "./workflowPrefillUtils";
-import { resolveRequestedDate, validateDateReceived, computeSelfCertFieldMinDates } from "./workflowValidationUtils";
+import { resolveRequestedDate, validateDateReceived, computeSelfCertDateBounds, validateSelfCertFieldDates } from "./workflowValidationUtils";
 import { toDisplayDate } from "@/lib/dateUtils";
 import WorkflowIntroFields from "./WorkflowIntroFields";
 import VoiceWorkflowAssistant from "../ai/VoiceWorkflowAssistant";
@@ -1492,7 +1492,7 @@ export default function WorkflowRunner({ workflow, initialData, onComplete, onCa
 
       case 'multi_field_input': {
         const multiFieldAnswer = answer || {};
-        const selfCertMinDates = computeSelfCertFieldMinDates(
+        const selfCertBounds = computeSelfCertDateBounds(
           currentStep,
           workflow.steps,
           answers,
@@ -1505,8 +1505,8 @@ export default function WorkflowRunner({ workflow, initialData, onComplete, onCa
             fields={currentStep.multi_fields || []}
             values={multiFieldAnswer}
             onChange={(newValues) => handleAnswer(currentStep.step_id, newValues)}
-            errors={{}}
-            fieldMinDates={selfCertMinDates}
+            errors={validateSelfCertFieldDates(currentStep, multiFieldAnswer, selfCertBounds)}
+            fieldMinDates={selfCertBounds.minDates}
           />
         );
       }
@@ -1564,6 +1564,19 @@ export default function WorkflowRunner({ workflow, initialData, onComplete, onCa
     }
     if (currentStep.question_type === 'multi_field_input') {
       if (!answer || typeof answer !== 'object') return false;
+      // Reject self-certification dates that predate the account opening date,
+      // even when they were typed or restored from a saved draft.
+      const selfCertBounds = computeSelfCertDateBounds(
+        currentStep,
+        workflow.steps,
+        answers,
+        answerHistory,
+        mappedEntityData,
+        history.filter(id => id === currentStep.step_id).length
+      );
+      if (Object.keys(validateSelfCertFieldDates(currentStep, answer, selfCertBounds)).length > 0) {
+        return false;
+      }
       const requiredVisibleFields = (currentStep.multi_fields || []).filter(field => {
         if (!field.is_required) return false;
         if (!field.conditional_visibility) return true;

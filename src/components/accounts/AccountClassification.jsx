@@ -38,7 +38,7 @@ import { evaluateSingleCondition, evaluateConditionalLogic } from "../workflows/
 import { isActionNode } from "../workflows/workflowNavigationUtils";
 import { getFieldValue as getFieldValueUtil } from "../workflows/workflowFieldUtils";
 import { computePrefillAnswers, evaluateDateDifference, refreshDerivedPrefills } from "../workflows/workflowPrefillUtils";
-import { resolveRequestedDate, validateDateReceived, computeSelfCertFieldMinDates } from "../workflows/workflowValidationUtils";
+import { resolveRequestedDate, validateDateReceived, computeSelfCertDateBounds, validateSelfCertFieldDates } from "../workflows/workflowValidationUtils";
 import { evaluateWorkflowTriggers } from "../workflows/WorkflowTriggerEvaluator";
 import WorkflowIntroFields from "../workflows/WorkflowIntroFields";
 import PreviousAnswers from "./PreviousAnswers";
@@ -1331,7 +1331,7 @@ export default function AccountClassification({ account, entities, onComplete, o
         );
 
       case 'multi_field_input': {
-        const selfCertMinDates = computeSelfCertFieldMinDates(
+        const selfCertBounds = computeSelfCertDateBounds(
           currentNode,
           steps,
           answers,
@@ -1344,8 +1344,8 @@ export default function AccountClassification({ account, entities, onComplete, o
             fields={currentNode.multi_fields || []}
             values={multiFieldValues}
             onChange={setMultiFieldValues}
-            errors={{}}
-            fieldMinDates={selfCertMinDates}
+            errors={validateSelfCertFieldDates(currentNode, multiFieldValues, selfCertBounds)}
+            fieldMinDates={selfCertBounds.minDates}
           />
         );
       }
@@ -1373,6 +1373,19 @@ export default function AccountClassification({ account, entities, onComplete, o
     if (qt === 'info' || qt === 'result') return true;
     if (!currentNode.required) return true;
     if (qt === 'multi_field_input') {
+      // Reject self-certification dates that predate the account opening date,
+      // even when they were typed or restored from a saved draft.
+      const selfCertBounds = computeSelfCertDateBounds(
+        currentNode,
+        steps,
+        answers,
+        answerHistory,
+        latestAccountData || account,
+        history.filter(id => id === currentNodeId).length
+      );
+      if (Object.keys(validateSelfCertFieldDates(currentNode, multiFieldValues, selfCertBounds)).length > 0) {
+        return false;
+      }
       const visibleRequiredFields = (currentNode.multi_fields || []).filter(field => {
         if (!field.is_required) return false;
         if (!field.conditional_visibility) return true;

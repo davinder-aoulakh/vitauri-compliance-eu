@@ -2,6 +2,19 @@
  * Utility functions for workflow validation logic
  */
 
+import { toDisplayDate } from "@/lib/dateUtils";
+
+// Normalizes a stored date value (ISO or DD/MM/YYYY) to YYYY-MM-DD.
+const toISODate = (value) => {
+  if (!value || typeof value !== 'string') return null;
+  const s = value.trim();
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  const dmy = s.match(/^(\d{2})[\/\-](\d{2})[\/\-](\d{4})$/);
+  if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+  return null;
+};
+
 /**
  * Resolves the most recent "date requested" value for self-certification.
  *
@@ -180,8 +193,8 @@ export const isSelfCertRequestStep = (step) => {
  *                                           (= history.filter(id => id === step.step_id).length)
  * @returns {Object}                       - { [field_id]: "YYYY-MM-DD" | undefined }
  */
-export const computeSelfCertFieldMinDates = (step, allSteps, answers, answerHistory, accountData, currentIterationIndex = 0) => {
-  if (!isSelfCertRequestStep(step)) return {};
+export const computeSelfCertDateBounds = (step, allSteps, answers, answerHistory, accountData, currentIterationIndex = 0) => {
+  if (!isSelfCertRequestStep(step)) return { minDates: {}, reasons: {} };
 
   // ── WorkflowRunner path (answers uses __iter keys) ──────────────────────────
   // Only remove the CURRENT iteration's key; keep all prior __iter keys intact.
@@ -212,16 +225,54 @@ export const computeSelfCertFieldMinDates = (step, allSteps, answers, answerHist
     accountData
   );
 
-  if (!latestRequestedDate) return {}; // First request — no min
+  // Baseline lower bound: the account opening date. Entity records have no such
+  // field, so standalone entity workflows are unaffected.
+  const openingDate = toISODate(accountData?.account_creation_date);
 
-  // Apply the min to all date sub-fields in this step
-  const map = {};
+  const candidates = [];
+  if (openingDate) candidates.push({ date: openingDate, reason: 'account opening date' });
+  if (latestRequestedDate) candidates.push({ date: latestRequestedDate, reason: 'previously requested date' });
+
+  if (candidates.length === 0) return { minDates: {}, reasons: {} }; // First request on an account with no opening date
+
+  // The effective minimum is the LATEST of the applicable lower bounds.
+  candidates.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  const effective = candidates[0];
+
+  const minDates = {};
+  const reasons = {};
   (step.multi_fields || []).forEach(field => {
     if (field.field_type === 'date') {
-      map[field.field_id] = latestRequestedDate;
+      minDates[field.field_id] = effective.date;
+      reasons[field.field_id] = effective.reason;
     }
   });
-  return map;
+  return { minDates, reasons };
+};
+
+export const computeSelfCertFieldMinDates = (step, allSteps, answers, answerHistory, accountData, currentIterationIndex = 0) =>
+  computeSelfCertDateBounds(step, allSteps, answers, answerHistory, accountData, currentIterationIndex).minDates;
+
+/**
+ * Validates the date sub-fields of a self-certification request step against the
+ * computed bounds. Catches values that predate the account opening date even when
+ * they were typed, resumed from a draft, or restored by back-navigation.
+ *
+ * @returns {Object} map of { [field_id]: errorMessage }
+ */
+export const validateSelfCertFieldDates = (step, values, bounds) => {
+  if (!isSelfCertRequestStep(step) || !bounds) return {};
+
+  const errors = {};
+  (step.multi_fields || []).forEach(field => {
+    if (field.field_type !== 'date') return;
+    const value = toISODate(values?.[field.field_id]);
+    const min = bounds.minDates?.[field.field_id];
+    if (!value || !min || value >= min) return;
+    const reason = bounds.reasons?.[field.field_id] || 'earliest allowed date';
+    errors[field.field_id] = `${field.display_label} cannot be before the ${reason} (${toDisplayDate(min)}).`;
+  });
+  return errors;
 };
 
 /**
