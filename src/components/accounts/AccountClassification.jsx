@@ -54,6 +54,7 @@ import { resolveTransitionTarget, validateTransition, withFiTypeNormalization } 
 import DateInput from "@/components/ui/date-input";
 import { toggleMultiChoiceValue } from "@/lib/multiChoiceUtils";
 import { resolveRunOutcome } from "@/lib/classificationOutcome";
+import { findControllingPersonIdentifiedSteps, countLinkedControllingPersons } from "@/lib/controllingPersonPrefill";
 
 export default function AccountClassification({ account, entities, onComplete, onCancel, onSaveAndExit, initialDraftState }) {
   const [currentStepIndex, setCurrentStepIndex] = useState(initialDraftState?.currentStepIndex ?? 0);
@@ -209,6 +210,13 @@ export default function AccountClassification({ account, entities, onComplete, o
       setRfiEntityFiType(entityRecord?.fi_type || null);
       setSelectedWorkflow(chosenWorkflow);
 
+      // "Are Controlling Persons identified?" — derived from the linked ControllingPerson records.
+      // Always stays editable: its step IDs are never added to the locked (prefilled) set.
+      const cpSteps = findControllingPersonIdentifiedSteps(chosenWorkflow);
+      const linkedCpCount = cpSteps.length
+        ? await countLinkedControllingPersons(latestAccount.id)
+        : 0;
+
       // 4. If resuming from a draft, skip prefill — answers already restored
       if (isDraftResume) {
         linkedEntityRef.current = entityRecord;
@@ -226,6 +234,23 @@ export default function AccountClassification({ account, entities, onComplete, o
             const next = new Set(prev);
             cleared.forEach(id => next.delete(id));
             Object.keys(derived).forEach(id => next.add(id));
+            return next;
+          });
+        }
+        // Refresh the controlling-person answer from the live linked records so a stale
+        // saved draft value never overrides the current account state.
+        if (cpSteps.length) {
+          setAnswers(prev => {
+            const next = { ...prev };
+            cpSteps.forEach(step => {
+              if (linkedCpCount > 0) next[step.step_id] = "YES";
+              else delete next[step.step_id];
+            });
+            return next;
+          });
+          setPrefilledSteps(prev => {
+            const next = new Set(prev);
+            cpSteps.forEach(step => next.delete(step.step_id));
             return next;
           });
         }
@@ -290,12 +315,20 @@ export default function AccountClassification({ account, entities, onComplete, o
           }
         }
 
+        // 4c. "Are Controlling Persons identified?" — YES when linked persons exist.
+        // Deliberately left unlocked so the user can still change it.
+        const cpStepIds = new Set(cpSteps.map(step => step.step_id));
+        cpSteps.forEach(step => {
+          if (linkedCpCount > 0) mergedPrefill[step.step_id] = "YES";
+          else delete mergedPrefill[step.step_id];
+        });
+
         setAnswers(prev => ({ ...prev, ...mergedPrefill }));
         // Only lock steps that actually have a non-empty prefilled value.
         // Steps where prefill produced no answer (e.g. account has no FI type set)
         // must remain editable so the user can answer them manually.
         const lockable = Object.entries(mergedPrefill)
-          .filter(([, v]) => v !== null && v !== undefined && v !== '')
+          .filter(([k, v]) => v !== null && v !== undefined && v !== '' && !cpStepIds.has(k))
           .map(([k]) => k);
         setPrefilledSteps(new Set(lockable));
       }
