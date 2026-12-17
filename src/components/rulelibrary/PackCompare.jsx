@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
-import { diffPacks, baselineRuleRows } from "../../../base44/shared/crs/index.js";
+import { diffPacks, baselineRuleRows } from "@/lib/crs/index.js";
 import { loadPackWithRules, scopeOf } from "./useRuleLibrary";
 
 const BASELINE = "__baseline__";

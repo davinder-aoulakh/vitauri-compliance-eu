@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { CheckCircle2, Loader2, Search } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useQueryClient } from "@tanstack/react-query";
-import { inputHash } from "../../../base44/shared/crs/index.js";
+import { inputHash } from "@/lib/crs/index.js";
 import StudioReview, { OutcomeBadge, invokeError } from "./StudioReview";
 
 const QUEUES = [

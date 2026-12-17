@@ -7,8 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { BookOpen, ChevronDown, ChevronUp, Loader2, MessageSquareText, Send, Sparkles } from "lucide-react";
-import { deglyph, handbookViewerLink, printedPage } from "../../../base44/shared/crs/references.js";
-import { citationLabel, readableAnswer } from "../../../base44/shared/crs/assistant.js";
+import { deglyph, handbookViewerLink, printedPage } from "@/lib/crs/references.js";
+import { citationLabel, readableAnswer } from "@/lib/crs/assistant.js";
 
 // Handbook links in answers open in a new tab, so the studio keeps its place.
 const MD_COMPONENTS = {

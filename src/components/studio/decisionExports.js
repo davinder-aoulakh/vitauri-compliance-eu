@@ -2,8 +2,8 @@
 // The builders take the library class as an argument, so they can run in tests; the download helpers load
 // jspdf / exceljs on demand.
 
-import { OUTCOME_TEXT, SOURCE_TEXT, TRIGGER_TEXT, showValue, decisionRows, stepRows, aiRows } from "../../../base44/shared/crs/timeline.js";
-import { formatReferencesText, deglyph } from "../../../base44/shared/crs/references.js";
+import { OUTCOME_TEXT, SOURCE_TEXT, TRIGGER_TEXT, showValue, decisionRows, stepRows, aiRows } from "@/lib/crs/timeline.js";
+import { formatReferencesText, deglyph } from "@/lib/crs/references.js";
 
 const fmt = (iso) => (iso ? new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }) + " UTC" : "—");
 const holderOf = (a) => (a ? a.account_holder_name || [a.first_name, a.last_name].filter(Boolean).join(" ") || "" : "");

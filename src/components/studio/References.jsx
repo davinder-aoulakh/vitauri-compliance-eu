@@ -1,6 +1,6 @@
 import React from "react";
 import { ExternalLink } from "lucide-react";
-import { parseHandbookRef, formatCrsRef, handbookViewerLink, HANDBOOK_TITLE } from "../../../base44/shared/crs/references.js";
+import { parseHandbookRef, formatCrsRef, handbookViewerLink, HANDBOOK_TITLE } from "@/lib/crs/references.js";
 
 /**
  * The reference line under a question: "CRS Section VIII(C)(17)" and "Handbook: Figure 8, paragraphs 129–130",

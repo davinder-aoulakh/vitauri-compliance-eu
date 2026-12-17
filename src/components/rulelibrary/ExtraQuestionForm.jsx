@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { Loader2, Plus, Save, Trash2 } from "lucide-react";
 import ConditionGroupBuilder from "@/components/rules/ConditionGroupBuilder";
-import { CONDITION_FACTS, CONDITION_OPERATORS, HOOK_LABELS } from "../../../base44/shared/crs/index.js";
+import { CONDITION_FACTS, CONDITION_OPERATORS, HOOK_LABELS } from "@/lib/crs/index.js";
 import { callLibrary } from "./useRuleLibrary";
 
 const EMPTY_GROUP = { logic_operator: "AND", conditions: [], subGroups: [] };

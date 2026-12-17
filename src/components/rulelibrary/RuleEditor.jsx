@@ -9,7 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { Loader2, Lock, Plus, RotateCcw, Save, Trash2 } from "lucide-react";
-import { resolvePack, PARAM_SPECS, PROCEDURE_LABELS, BASELINE_RULES } from "../../../base44/shared/crs/index.js";
+import { resolvePack, PARAM_SPECS, PROCEDURE_LABELS, BASELINE_RULES } from "@/lib/crs/index.js";
 import { callLibrary, scopeOf, STATUS_STYLE, useInvalidateLibrary } from "./useRuleLibrary";
 import ExtraQuestionForm from "./ExtraQuestionForm";
 import References from "@/components/studio/References";

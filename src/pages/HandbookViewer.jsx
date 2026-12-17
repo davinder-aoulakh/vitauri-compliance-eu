@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { BookOpen, Download, Loader2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { HANDBOOK_URL, HANDBOOK_TITLE, printedPage } from "../../base44/shared/crs/references.js";
-import { HANDBOOK_PAGES } from "../../base44/shared/crs/handbookIndex.js";
+import { HANDBOOK_URL, HANDBOOK_TITLE, printedPage } from "@/lib/crs/references.js";
+import { HANDBOOK_PAGES } from "@/lib/crs/handbookIndex.js";
 
 /**
  * Opens the OECD CRS Implementation Handbook at a page: /HandbookViewer?page=<PDF page>.

@@ -1,7 +1,7 @@
 import React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Users, HeartHandshake } from "lucide-react";
-import { deglyph } from "../../../base44/shared/crs/references.js";
+import { deglyph } from "@/lib/crs/references.js";
 
 const ROLE = {
   legal_person_ownership: "Owner", legal_person_other_means: "Control by other means", legal_person_senior_managing_official: "Senior managing official",

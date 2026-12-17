@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "sonner";
 import { CheckCircle2, FlaskConical, Loader2, Rocket, Search, XCircle, BarChart3 } from "lucide-react";
-import { evaluate, runFixtures, loadStudioInput } from "../../../base44/shared/crs/index.js";
+import { evaluate, runFixtures, loadStudioInput } from "@/lib/crs/index.js";
 import { callLibrary, scopeOf, useInvalidateLibrary } from "./useRuleLibrary";
 
 const fmt = (iso) => (iso ? new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "");

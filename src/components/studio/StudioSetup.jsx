@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { CheckCircle2, CircleDashed, Loader2, Settings2, XCircle } from "lucide-react";
-import { buildCountryIndex, normalizeWithIndex } from "../../../base44/shared/crs/countries.js";
+import { buildCountryIndex, normalizeWithIndex } from "@/lib/crs/countries.js";
 
 /** Handbook-based defaults for a new tenant. Every value is marked "to confirm". */
 export function defaultStudioSettings(tenantId, jurisdiction) {

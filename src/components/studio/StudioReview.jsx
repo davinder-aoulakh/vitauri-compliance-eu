@@ -12,13 +12,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowUpRight, CheckCircle2, GitPullRequestArrow, HandCoins, HelpCircle, Loader2, RotateCcw, Save, Sparkles, X } from "lucide-react";
-import { evaluate, inputHash } from "../../../base44/shared/crs/index.js";
+import { evaluate, inputHash } from "@/lib/crs/index.js";
 import { OUTCOME_LABELS, MANUAL_LABELS } from "./useStudioData";
 import DecisionTimeline from "./DecisionTimeline";
 import References from "./References";
 import StudioPeople from "./StudioPeople";
 import StudioAskHandbook from "./StudioAskHandbook";
-import { deglyph } from "../../../base44/shared/crs/references.js";
+import { deglyph } from "@/lib/crs/references.js";
 
 const SOURCE = {
   data: { label: "From account data", cls: "bg-teal-50 text-teal-800 border-teal-200" },

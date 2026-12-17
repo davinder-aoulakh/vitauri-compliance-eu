@@ -7,10 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { ChevronDown, ChevronRight, FileDown, History, Loader2 } from "lucide-react";
-import { buildTimeline, changesFor, showValue, OUTCOME_TEXT, SOURCE_TEXT, TRIGGER_TEXT } from "../../../base44/shared/crs/timeline.js";
+import { buildTimeline, changesFor, showValue, OUTCOME_TEXT, SOURCE_TEXT, TRIGGER_TEXT } from "@/lib/crs/timeline.js";
 import { downloadDecisionPdf } from "./decisionExports";
 import References from "./References";
-import { deglyph } from "../../../base44/shared/crs/references.js";
+import { deglyph } from "@/lib/crs/references.js";
 
 const fmt = (iso) => (iso ? new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "—");
 const STATUS_CLS = {

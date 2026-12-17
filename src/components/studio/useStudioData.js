@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
-import { evaluate, loadPublishedPacks, isSystemProposal } from "../../../base44/shared/crs/index.js";
+import { evaluate, loadPublishedPacks, isSystemProposal } from "@/lib/crs/index.js";
 
 /**
  * Loads everything the Classification Studio needs for one tenant and evaluates every account
