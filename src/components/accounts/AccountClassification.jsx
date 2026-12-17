@@ -54,7 +54,7 @@ import { resolveTransitionTarget, validateTransition, withFiTypeNormalization } 
 import DateInput from "@/components/ui/date-input";
 import { toggleMultiChoiceValue } from "@/lib/multiChoiceUtils";
 import { resolveRunOutcome } from "@/lib/classificationOutcome";
-import { findControllingPersonIdentifiedSteps, countLinkedControllingPersons } from "@/lib/controllingPersonPrefill";
+import { findControllingPersonIdentifiedSteps, computeControllingPersonPrefill, mergePrefillIfEmpty } from "@/lib/controllingPersonPrefill";
 
 export default function AccountClassification({ account, entities, onComplete, onCancel, onSaveAndExit, initialDraftState }) {
   const [currentStepIndex, setCurrentStepIndex] = useState(initialDraftState?.currentStepIndex ?? 0);
@@ -73,6 +73,10 @@ export default function AccountClassification({ account, entities, onComplete, o
   const [prefilledSteps, setPrefilledSteps] = useState(
     initialDraftState?.lockedSteps ? new Set(initialDraftState.lockedSteps) : new Set()
   );
+  // Auto-filled but editable steps (e.g. "Are Controlling Persons identified?").
+  // Kept out of prefilledSteps so they stay editable, but tracked so navigating
+  // to them does not wipe the auto-filled answer.
+  const [editablePrefilledSteps, setEditablePrefilledSteps] = useState(new Set());
   const [rfiEntityFiType, setRfiEntityFiType] = useState(null);
   const [answerHistory, setAnswerHistory] = useState(initialDraftState?.answerHistory ?? {});
   const isDraftResume = !!initialDraftState;
@@ -213,9 +217,18 @@ export default function AccountClassification({ account, entities, onComplete, o
       // "Are Controlling Persons identified?" — derived from the linked ControllingPerson records.
       // Always stays editable: its step IDs are never added to the locked (prefilled) set.
       const cpSteps = findControllingPersonIdentifiedSteps(chosenWorkflow);
-      const linkedCpCount = cpSteps.length
-        ? await countLinkedControllingPersons(latestAccount.id)
-        : 0;
+      let cpPrefill = {};
+      if (cpSteps.length) {
+        try {
+          cpPrefill = (await computeControllingPersonPrefill(chosenWorkflow, latestAccount.id)).prefill;
+        } catch (error) {
+          console.error("Could not load linked controlling persons for prefill:", error);
+          toast({
+            title: "Controlling persons not loaded",
+            description: "The controlling-person question could not be prefilled from the linked records. Please answer it manually.",
+          });
+        }
+      }
 
       // 4. If resuming from a draft, skip prefill — answers already restored
       if (isDraftResume) {
@@ -237,22 +250,16 @@ export default function AccountClassification({ account, entities, onComplete, o
             return next;
           });
         }
-        // Refresh the controlling-person answer from the live linked records so a stale
-        // saved draft value never overrides the current account state.
+        // Fill the controlling-person answer only where the draft has none, so an
+        // answer the user already gave (including "No") survives the resume.
         if (cpSteps.length) {
-          setAnswers(prev => {
-            const next = { ...prev };
-            cpSteps.forEach(step => {
-              if (linkedCpCount > 0) next[step.step_id] = "YES";
-              else delete next[step.step_id];
-            });
-            return next;
-          });
+          setAnswers(prev => mergePrefillIfEmpty(prev, cpPrefill));
           setPrefilledSteps(prev => {
             const next = new Set(prev);
             cpSteps.forEach(step => next.delete(step.step_id));
             return next;
           });
+          setEditablePrefilledSteps(new Set(cpSteps.map(step => step.step_id)));
         }
         return;
       }
@@ -318,12 +325,10 @@ export default function AccountClassification({ account, entities, onComplete, o
         // 4c. "Are Controlling Persons identified?" — YES when linked persons exist.
         // Deliberately left unlocked so the user can still change it.
         const cpStepIds = new Set(cpSteps.map(step => step.step_id));
-        cpSteps.forEach(step => {
-          if (linkedCpCount > 0) mergedPrefill[step.step_id] = "YES";
-          else delete mergedPrefill[step.step_id];
-        });
+        cpStepIds.forEach(id => { delete mergedPrefill[id]; });
 
-        setAnswers(prev => ({ ...prev, ...mergedPrefill }));
+        // Auto-fill only where no answer exists yet, so a user's own answer is never overwritten.
+        setAnswers(prev => mergePrefillIfEmpty({ ...prev, ...mergedPrefill }, cpPrefill));
         // Only lock steps that actually have a non-empty prefilled value.
         // Steps where prefill produced no answer (e.g. account has no FI type set)
         // must remain editable so the user can answer them manually.
@@ -331,6 +336,7 @@ export default function AccountClassification({ account, entities, onComplete, o
           .filter(([k, v]) => v !== null && v !== undefined && v !== '' && !cpStepIds.has(k))
           .map(([k]) => k);
         setPrefilledSteps(new Set(lockable));
+        setEditablePrefilledSteps(cpStepIds);
       }
     };
 
@@ -410,6 +416,18 @@ export default function AccountClassification({ account, entities, onComplete, o
       });
       setResyncedSteps(newlyResynced);
       setPrefilledSteps(new Set(lockableStepIds));
+
+      // Keep the controlling-person question in step with the linked records.
+      // Empty-only, so an answer the user already gave is never overwritten.
+      try {
+        const cp = await computeControllingPersonPrefill(targetWorkflow, (freshAccount || account)?.id);
+        if (cp.stepIds.length) {
+          setAnswers(prev => mergePrefillIfEmpty(prev, cp.prefill));
+          setEditablePrefilledSteps(new Set(cp.stepIds));
+        }
+      } catch (error) {
+        console.error("Could not load linked controlling persons for prefill:", error);
+      }
 
       // 6. Find manually-answered steps that may now be stale
       const steps = targetWorkflow?.steps || [];
@@ -654,7 +672,7 @@ export default function AccountClassification({ account, entities, onComplete, o
         // for the current iteration, so the count is GREATER than history occurrences → no clear.
         const historyOccurrences = newHistory.filter(id => id === nextStepId).length;
         const storedIterations = (answerHistory[nextStepId] || []).length;
-        const isNewLoopIteration = historyOccurrences >= storedIterations && !prefilledSteps.has(nextStepId);
+        const isNewLoopIteration = historyOccurrences >= storedIterations && !prefilledSteps.has(nextStepId) && !editablePrefilledSteps.has(nextStepId);
 
         if (isNewLoopIteration && newAnswers[nextStepId] !== undefined) {
           setAnswers(prev => {
@@ -732,13 +750,27 @@ export default function AccountClassification({ account, entities, onComplete, o
 
     // Start the target workflow for the same account with fresh account/entity prefill
     const { prefillMap, lockableStepIds } = await computeWorkflowPrefill(target, latestAccountData || account, linkedEntityRef.current);
+    // Carry the controlling-person answer into the target workflow too (editable, empty-only)
+    let cpPrefill = {};
+    let cpStepIds = new Set();
+    try {
+      const cp = await computeControllingPersonPrefill(target, (latestAccountData || account)?.id);
+      cpPrefill = cp.prefill;
+      cpStepIds = new Set(cp.stepIds);
+    } catch (error) {
+      console.error("Could not load linked controlling persons for prefill:", error);
+    }
+    const basePrefill = { ...(prefillMap || {}) };
+    cpStepIds.forEach(id => { delete basePrefill[id]; });
+
     setSelectedWorkflow(target);
     setCurrentStepIndex(0);
     setHistory([]);
     setCompletedPath([]);
     setAnswerHistory({});
-    setAnswers(prefillMap || {});
+    setAnswers(mergePrefillIfEmpty(basePrefill, cpPrefill));
     setPrefilledSteps(new Set(lockableStepIds || []));
+    setEditablePrefilledSteps(cpStepIds);
     setSelectedValue(null);
     setDateReceivedValue("");
     setMultiFieldValues({});
@@ -1938,14 +1970,24 @@ export default function AccountClassification({ account, entities, onComplete, o
             </AlertDialogCancel>
             <AlertDialogAction
               className="bg-amber-600 hover:bg-amber-700 text-white"
-              onClick={() => {
+              onClick={async () => {
                 if (pendingNewWorkflow) {
+                  let cpPrefill = {};
+                  let cpStepIds = new Set();
+                  try {
+                    const cp = await computeControllingPersonPrefill(pendingNewWorkflow, (latestAccountData || account)?.id);
+                    cpPrefill = cp.prefill;
+                    cpStepIds = new Set(cp.stepIds);
+                  } catch (error) {
+                    console.error("Could not load linked controlling persons for prefill:", error);
+                  }
                   setSelectedWorkflow(pendingNewWorkflow);
                   setCurrentStepIndex(0);
                   setHistory([]);
-                  setAnswers({});
+                  setAnswers(cpPrefill);
                   setAnswerHistory({});
                   setPrefilledSteps(new Set());
+                  setEditablePrefilledSteps(cpStepIds);
                   setAffectedSteps([]);
                 }
                 setShowWorkflowMismatchDialog(false);
