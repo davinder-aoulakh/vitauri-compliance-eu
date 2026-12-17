@@ -212,7 +212,7 @@ function beneficiaryHolder(ctx, b, i, role) {
 }
 
 /** Beneficiaries entitled to the account become its holders: each needs a residence on record. */
-function useBeneficiariesAsHolders(ctx, role, label) {
+function beneficiariesAsHolders(ctx, role, label) {
   const holders = ctx.beneficiaries.map((b, i) => beneficiaryHolder(ctx, b, i, role));
   ctx.info.holders = { label, role, names: holders.map((h) => h.name) };
   for (const h of holders) {
@@ -244,7 +244,7 @@ function deceasedAndBeneficiaries(ctx) {
       ctx.ask("IND.BENEFICIARIES", { question: "The insured holder has died. Record the beneficiaries entitled to the payment on the account." });
       throw new Pending("Record the beneficiaries entitled to the payment, then re-run.");
     }
-    useBeneficiariesAsHolders(ctx, "Beneficiary entitled to payment", `Insurance or annuity paid to ${bens.length} beneficiar${bens.length > 1 ? "ies" : "y"}`);
+    beneficiariesAsHolders(ctx, "Beneficiary entitled to payment", `Insurance or annuity paid to ${bens.length} beneficiar${bens.length > 1 ? "ies" : "y"}`);
     return null;
   }
   // Other accounts: the deceased stays the holder until the estate holds it (excluded) or it passes to the heirs.
@@ -269,7 +269,7 @@ function deceasedAndBeneficiaries(ctx) {
       ctx.ask("IND.BENEFICIARIES", { question: "The account has passed to the heirs. Record them as beneficiaries on the account." });
       throw new Pending("Record the heirs on the account, then re-run.");
     }
-    useBeneficiariesAsHolders(ctx, "Heir", `Account passed to ${bens.length} heir${bens.length > 1 ? "s" : ""}`);
+    beneficiariesAsHolders(ctx, "Heir", `Account passed to ${bens.length} heir${bens.length > 1 ? "s" : ""}`);
     return null;
   }
   return null;
